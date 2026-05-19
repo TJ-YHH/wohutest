@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>品牌分销运营部 — 综合管理平台</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+  min-height: 100vh; color: #e0e0e0;
+}
+
+/* ===== 顶部导航 ===== */
+.top-bar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(16px);
+  padding: 12px 20px; display: flex; align-items: center;
+  justify-content: center; gap: 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.top-bar h1 {
+  color: #fff; font-size: 18px; font-weight: 700;
+  text-shadow: 0 2px 12px rgba(100,100,255,0.3); letter-spacing: 1px;
+}
+.top-bar .subtitle { color: rgba(255,255,255,0.4); font-size: 12px; margin-left: 8px; }
+.top-bar .edit-trigger-btn {
+  margin-left: auto; color: rgba(255,255,255,0.7); font-size: 12px;
+  padding: 6px 16px; border-radius: 16px; border: 1px solid rgba(253,203,110,0.3);
+  background: rgba(255,255,255,0.08); cursor: pointer; transition: all 0.2s; font-weight: 600;
+}
+.top-bar .edit-trigger-btn:hover { background: rgba(253,203,110,0.2); color: #fdcb6e; }
+
+/* ===== Tab 切换 ===== */
+.tab-bar {
+  display: flex; justify-content: center; gap: 8px;
+  padding: 16px 20px; background: rgba(0,0,0,0.3);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.tab-btn {
+  padding: 10px 28px; border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 24px; background: rgba(255,255,255,0.05);
+  color: rgba(255,255,255,0.6); font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 6px;
+}
+.tab-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.tab-btn.active {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border-color: transparent; color: #fff;
+  box-shadow: 0 4px 16px rgba(102,126,234,0.4);
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ===== 通用卡片 ===== */
+.panel-content { padding: 30px 20px 60px; max-width: 1600px; margin: 0 auto; }
+.card {
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px; padding: 28px; backdrop-filter: blur(12px); margin-bottom: 24px;
+}
+.card-title {
+  font-size: 18px; font-weight: 700; color: #fff;
+  margin-bottom: 20px; display: flex; align-items: center; gap: 8px;
+}
+.section-desc {
+  font-size: 13px; color: rgba(255,255,255,0.5);
+  margin-bottom: 16px; line-height: 1.7;
+}
+.note {
+  text-align: center; color: rgba(255,255,255,0.7);
+  font-size: 12px; margin-top: 30px; line-height: 1.8;
+}
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed; bottom: 30px; left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: rgba(0,0,0,0.85); color: #fff;
+  padding: 12px 28px; border-radius: 24px; font-size: 14px; z-index: 2000;
+  transition: transform 0.4s ease, opacity 0.4s ease;
+  opacity: 0; pointer-events: none; backdrop-filter: blur(12px);
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* ===== 编辑工具栏 ===== */
+.edit-toolbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1001;
+  background: rgba(0,0,0,0.85); backdrop-filter: blur(12px);
+  padding: 10px 20px; display: none;
+  justify-content: center; align-items: center; gap: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3); flex-wrap: wrap;
+}
+.edit-toolbar.active { display: flex; }
+.edit-toolbar .label { color: #fdcb6e; font-size: 13px; font-weight: 600; }
+.edit-btn {
+  padding: 8px 20px; border: none; border-radius: 20px;
+  font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+.edit-btn.save { background: linear-gradient(135deg, #00b894, #00cec9); color: #fff; }
+.edit-btn.save:hover { transform: scale(1.05); }
+.edit-btn.cancel { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+.edit-btn.cancel:hover { background: rgba(255,255,255,0.25); }
+.edit-btn.export { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+.edit-btn.export:hover { transform: scale(1.05); }
+
+body.editing .editable {
+  outline: 2px dashed rgba(253,203,110,0.5) !important;
+  outline-offset: 2px; cursor: text; border-radius: 4px;
+  transition: outline-color 0.2s, background 0.2s;
+  min-width: 20px; padding: 1px 4px;
+}
+body.editing .editable:hover { outline-color: #fdcb6e !important; background: rgba(253,203,110,0.08); }
+body.editing .editable:focus { outline: 2px solid #fdcb6e !important; background: rgba(253,203,110,0.12); }
+
+/* ============================== */
+/* TAB 1: 组织架构图              */
+/* ============================== */
+.org-tree { display: flex; flex-direction: column; align-items: center; }
+.org-node {
+  background: #fff; border-radius: 12px; padding: 12px 18px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+  transition: transform 0.2s, box-shadow 0.2s;
+  position: relative; max-width: 320px; width: 100%;
+}
+.org-node:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,0.22); }
+.org-node .title { font-weight: 700; font-size: 14px; color: #2d3436; }
+.org-node .tagline { font-size: 11px; color: #636e72; margin-top: 3px; font-weight: 500; }
+.node-header { cursor: pointer; user-select: none; transition: background 0.15s; border-radius: 8px; padding: 4px 0; }
+.node-header .click-hint { font-size: 10px; opacity: 0.5; margin-top: 4px; transition: opacity 0.2s; }
+.node-header:hover .click-hint { opacity: 0.8; }
+.click-hint.hidden { display: none; }
+.org-detail {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.4s ease, opacity 0.3s ease, margin 0.3s ease;
+  opacity: 0; margin-top: 0;
+}
+.org-detail.open { max-height: 600px; opacity: 1; margin-top: 10px; }
+.org-arrow {
+  display: inline-block; width: 0; height: 0;
+  border-left: 5px solid transparent; border-right: 5px solid transparent;
+  border-top: 6px solid currentColor; transition: transform 0.3s;
+  vertical-align: middle; margin-right: 6px; opacity: 0.4;
+}
+.org-arrow.open { transform: rotate(-90deg); }
+.duties { text-align: left; font-size: 12px; line-height: 1.7; }
+.duties li { list-style: none; padding-left: 16px; position: relative; }
+.duties li::before { content: '▸'; position: absolute; left: 0; font-weight: 600; }
+.org-l3 .duties li { color: #333; }
+.org-l3 .duties li::before { color: #6c5ce7; }
+.org-l1 {
+  background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+  min-width: 200px; text-align: center; color: #fff;
+  box-shadow: 0 6px 24px rgba(238,90,36,0.3);
+}
+.org-l1 .title { color: #fff; font-size: 20px; text-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+.org-l1 .tagline { color: rgba(255,255,255,0.9); }
+.org-l2 {
+  background: linear-gradient(135deg, #0abde3, #10ac84);
+  min-width: 180px; text-align: center; color: #fff;
+  box-shadow: 0 6px 24px rgba(10,189,227,0.3);
+}
+.org-l2 .title { color: #fff; font-size: 18px; text-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+.org-l2 .tagline { color: rgba(255,255,255,0.9); }
+.org-l2 .duties li { color: #fff; }
+.org-l2 .duties li::before { color: rgba(255,255,255,0.7); }
+.org-l3 { text-align: center; border-left: 4px solid #6c5ce7; min-width: 160px; }
+.org-l3 .title { color: #6c5ce7; font-size: 14px; }
+.org-l3 .tagline { color: #a29bfe; }
+.org-support { border-left: 4px solid #fdcb6e; background: #fffdf0; min-width: 160px; }
+.org-support .title { color: #e17055; font-size: 14px; }
+.org-support .tagline { color: #d68910; }
+.org-support .duties li { color: #333; }
+.org-support .duties li::before { color: #fdcb6e; }
+.org-new-biz { border-left: 4px solid #fdcb6e; background: #fffdf0; min-width: 160px; text-align: center; }
+.org-new-biz .title { color: #e17055; font-size: 14px; }
+.org-new-biz .tagline { color: #d68910; }
+.org-hub { border-left: 4px solid #e17055; background: #fff5f2; min-width: 160px; text-align: center; }
+.org-hub .title { color: #e17055; font-size: 14px; }
+.org-hub .tagline { color: #ff7675; }
+.org-hub .duties li { color: #333; }
+.org-hub .duties li::before { color: #e17055; }
+.org-new-biz .duties li { color: #333; }
+.org-new-biz .duties li::before { color: #fd79a8; }
+.org-connector { width: 2px; background: rgba(255,255,255,0.5); height: 28px; }
+.org-children {
+  display: flex; gap: 20px; justify-content: center;
+  flex-wrap: wrap; position: relative;
+}
+.org-children::before {
+  content: ''; position: absolute; top: 0; left: 50%;
+  width: 2px; height: 28px; background: rgba(255,255,255,0.5);
+}
+.child-group { display: flex; flex-direction: column; align-items: center; }
+.child-group .org-connector { height: 22px; }
+.section-label {
+  color: #fff; font-size: 16px; font-weight: 700; letter-spacing: 1px;
+  padding: 10px 28px; background: linear-gradient(135deg, rgba(102,126,234,0.25), rgba(118,75,162,0.2));
+  border: 1px solid rgba(102,126,234,0.3);
+  border-radius: 14px; margin: 24px 0 6px; backdrop-filter: blur(12px);
+  box-shadow: 0 2px 16px rgba(102,126,234,0.15);
+}
+.report-line { font-size: 10px; color: #b2bec3; margin-top: 4px; font-weight: 500; }
+.org-legend {
+  display: flex; gap: 16px; justify-content: center;
+  flex-wrap: wrap; margin-top: 20px;
+}
+.org-legend-item {
+  display: flex; align-items: center; gap: 6px;
+  color: rgba(255,255,255,0.8); font-size: 11px;
+}
+.legend-dot { width: 14px; height: 14px; border-radius: 4px; }
+.org-tip { text-align: center; color: rgba(255,255,255,0.55); font-size: 12px; margin-bottom: 10px; }
+
+/* 业务分组 */
+.biz-groups-wrapper {
+  display: flex; flex-direction: column; align-items: center;
+  margin: 20px 0;
+}
+.biz-groups-header {
+  display: flex; gap: 0; justify-content: center;
+  width: 100%; margin-bottom: 0;
+}
+.biz-group-tab {
+  flex: 1; text-align: center;
+  font-size: 13px; font-weight: 700; letter-spacing: 1.5px;
+  padding: 10px 12px;
+  backdrop-filter: blur(12px); position: relative;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+  transition: all 0.3s;
+}
+.biz-group-tab:first-child { border-radius: 12px 0 0 0; }
+.biz-group-tab:last-child { border-radius: 0 12px 0 0; }
+.biz-group-tab-basic {
+  background: linear-gradient(135deg, rgba(0,184,148,0.3), rgba(0,206,201,0.15));
+  color: #00b894; border: 1px solid rgba(0,184,148,0.35); border-bottom: none;
+  border-right: 1px solid rgba(0,184,148,0.15);
+}
+.biz-group-tab-expand {
+  background: linear-gradient(135deg, rgba(108,92,231,0.3), rgba(162,155,254,0.15));
+  color: #a29bfe; border: 1px solid rgba(108,92,231,0.35); border-bottom: none;
+  border-left: 1px solid rgba(108,92,231,0.15);
+  border-right: 1px solid rgba(108,92,231,0.15);
+}
+.biz-group-tab-future {
+  background: linear-gradient(135deg, rgba(253,203,110,0.3), rgba(255,234,167,0.15));
+  color: #fdcb6e; border: 1px solid rgba(253,203,110,0.35); border-bottom: none;
+  border-left: 1px solid rgba(253,203,110,0.15);
+  border-right: 1px solid rgba(253,203,110,0.15);
+}
+.biz-group-tab-hub {
+  background: linear-gradient(135deg, rgba(225,112,85,0.3), rgba(255,118,117,0.15));
+  color: #e17055; border: 1px solid rgba(225,112,85,0.35); border-bottom: none;
+  border-left: 1px solid rgba(225,112,85,0.15);
+}
+
+.biz-groups-body {
+  display: flex; gap: 0; justify-content: center;
+  width: 100%;
+}
+.biz-group-panel {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; position: relative;
+  padding: 16px 8px 8px;
+  backdrop-filter: blur(8px);
+}
+.biz-group-panel:first-child { border-radius: 0 0 0 12px; }
+.biz-group-panel:last-child { border-radius: 0 0 12px 0; }
+.biz-group-panel-basic {
+  background: rgba(0,184,148,0.04);
+  border: 1px solid rgba(0,184,148,0.12); border-top: 2px solid rgba(0,184,148,0.4);
+}
+.biz-group-panel-expand {
+  background: rgba(108,92,231,0.04);
+  border: 1px solid rgba(108,92,231,0.12); border-top: 2px solid rgba(108,92,231,0.4);
+}
+.biz-group-panel-future {
+  background: rgba(253,203,110,0.04);
+  border: 1px solid rgba(253,203,110,0.12); border-top: 2px solid rgba(253,203,110,0.4);
+}
+.biz-group-panel-hub {
+  background: rgba(225,112,85,0.04);
+  border: 1px solid rgba(225,112,85,0.12); border-top: 2px solid rgba(225,112,85,0.4);
+}
+.biz-group-panel > .org-children {
+  flex-direction: row; gap: 10px; align-items: flex-start;
+  position: relative; flex-wrap: wrap; justify-content: center;
+}
+.biz-group-panel .org-children::before { display: none; }
+.biz-group-panel .child-group .org-connector { height: 14px; }
+.biz-group-panel .child-group {
+  display: flex !important; flex-direction: column !important; align-items: center;
+  flex: 0 0 auto; min-width: 160px; max-width: 220px;
+}
+.biz-group-panel .org-node {
+  max-width: 220px; width: auto; padding: 10px 14px;
+}
+
+/* 责任区域 */
+.duty-section-label {
+  font-size: 11px; font-weight: 700; padding: 4px 10px;
+  border-radius: 8px; display: inline-block; margin-bottom: 6px;
+}
+.duty-basic-label { background: rgba(0,184,148,0.12); color: #00b894; }
+.duty-adjust-label { background: rgba(253,203,110,0.15); color: #e17055; }
+
+/* 补充责任子模块 */
+.adjust-module {
+  margin-top: 10px; padding: 10px 12px;
+  border: 1px dashed rgba(0,0,0,0.15); border-radius: 8px;
+  background: rgba(0,0,0,0.02); position: relative;
+}
+.adjust-module::before {
+  content: ''; position: absolute; top: -10px; left: 50%;
+  width: 2px; height: 10px; background: rgba(0,0,0,0.12);
+}
+.adjust-line {
+  min-height: 26px; padding: 5px 10px;
+  border-bottom: 1px dashed rgba(0,0,0,0.1);
+  font-size: 12px; color: rgba(0,0,0,0.5); outline: none; cursor: text;
+  transition: background 0.2s, border-color 0.2s; border-radius: 3px;
+}
+.adjust-line:hover { background: rgba(0,0,0,0.03); }
+.adjust-line:focus { background: rgba(253,203,110,0.08); border-color: rgba(253,203,110,0.4); color: #333; }
+.adjust-line:empty::before { content: '可输入补充责任内容...'; color: rgba(0,0,0,0.2); }
+
+/* ============================== */
+/* TAB 2: 年度目标分解            */
+/* ============================== */
+/* 顶部概览模块 */
+.page-hero {
+  padding: 60px 48px 48px;
+  background: rgba(255,255,255,0.08);
+  border-bottom: 2px solid rgba(255,255,255,0.15);
+  backdrop-filter: blur(20px);
+  position: relative; overflow: hidden;
+}
+.page-hero::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px;
+  background: linear-gradient(90deg, #667eea, #f093fb, #f5576c, #fdcb6e, #00b894);
+}
+.page-hero-inner {
+  max-width: 1800px; margin: 0 auto;
+  display: flex; gap: 32px; align-items: stretch;
+  justify-content: center;
+}
+.page-hero-left {
+  flex: 4; display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  text-align: center;
+}
+.page-hero-left h2 {
+  color: #fff; font-size: 42px; font-weight: 900;
+  text-shadow: 0 2px 20px rgba(100,100,255,0.5);
+  letter-spacing: 4px; margin-bottom: 10px;
+}
+.page-hero-left .hero-sub {
+  color: rgba(255,255,255,0.55); font-size: 16px;
+  letter-spacing: 2px; margin-bottom: 32px;
+}
+.hero-stats {
+  display: flex; gap: 28px; flex-wrap: wrap;
+  justify-content: center;
+}
+.hero-stat {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 32px 44px; border-radius: 20px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
+  border: 1px solid rgba(255,255,255,0.15);
+  min-width: 200px;
+  box-shadow: 0 6px 28px rgba(0,0,0,0.15);
+  transition: all 0.35s cubic-bezier(.4,0,.2,1);
+  position: relative; overflow: hidden;
+}
+.hero-stat::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+}
+.hero-stat:hover {
+  background: linear-gradient(135deg, rgba(255,255,255,0.14), rgba(255,255,255,0.06));
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+  border-color: rgba(255,255,255,0.3);
+}
+.hero-stat .stat-value {
+  font-size: 52px; font-weight: 900; margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+.hero-stat .stat-label {
+  font-size: 14px; color: rgba(255,255,255,0.55); font-weight: 700;
+  letter-spacing: 1px;
+}
+.stat-gmv { color: #667eea; }
+.stat-profit { color: #00b894; }
+.stat-groups { color: #fdcb6e; }
+.stat-people { color: #fd79a8; }
+
+.page-hero-right {
+  width: 300px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+}
+.dept-intro-box {
+  flex: 1; padding: 20px 22px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 14px; backdrop-filter: blur(12px);
+  display: flex; flex-direction: column;
+}
+.dept-intro-title {
+  color: #fff; font-size: 16px; font-weight: 700;
+  margin-bottom: 14px; letter-spacing: 1.5px;
+  display: flex; align-items: center; gap: 8px;
+}
+.dept-intro-title::before {
+  content: ''; width: 3px; height: 14px; border-radius: 2px;
+  background: linear-gradient(180deg, #667eea, #764ba2);
+}
+.dept-intro-line {
+  min-height: 24px; padding: 4px 8px;
+  border-bottom: 1px dashed rgba(255,255,255,0.08);
+  font-size: 12px; color: rgba(255,255,255,0.5);
+  outline: none; cursor: text;
+  transition: background 0.2s, border-color 0.2s; border-radius: 3px;
+}
+.dept-intro-line:hover { background: rgba(255,255,255,0.04); }
+.dept-intro-line:focus { background: rgba(102,126,234,0.08); border-color: rgba(102,126,234,0.3); color: rgba(255,255,255,0.85); }
+.dept-intro-line:empty::before { content: '输入部门简介...'; color: rgba(255,255,255,0.2); }
+body.editing .dept-intro-line { outline: 2px dashed rgba(253,203,110,0.5) !important; outline-offset: 2px; }
+
+.target-overview {
+  text-align: center; padding: 30px 20px;
+  background: rgba(255,255,255,0.03); border-radius: 16px; margin-bottom: 20px;
+}
+.target-total {
+  font-size: 56px; font-weight: 800;
+  background: linear-gradient(135deg, #f093fb, #f5576c, #4facfe);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.target-total-unit {
+  font-size: 24px; font-weight: 600;
+  background: linear-gradient(135deg, #f093fb, #f5576c, #4facfe);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.target-subtitle { font-size: 14px; color: rgba(255,255,255,0.5); margin-top: 6px; }
+.target-profit-row {
+  display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px;
+}
+.target-profit-label { font-size: 14px; color: rgba(255,255,255,0.6); font-weight: 600; }
+.target-profit-input {
+  width: 100px; padding: 8px 12px; text-align: center;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 10px; color: #00b894; font-size: 22px; font-weight: 700;
+  outline: none; transition: border 0.2s;
+}
+.target-profit-input:focus { border-color: #00b894; }
+.target-profit-unit { font-size: 14px; color: rgba(255,255,255,0.4); }
+.quarter-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 24px;
+}
+@media (max-width: 768px) { .quarter-grid { grid-template-columns: repeat(2, 1fr); } }
+.quarter-card {
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px; padding: 20px 16px; text-align: center;
+  transition: all 0.3s; position: relative;
+}
+.quarter-card:hover { background: rgba(255,255,255,0.1); border-color: rgba(102,126,234,0.3); transform: translateY(-3px); }
+.quarter-label { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+.quarter-amount { font-size: 28px; font-weight: 800; color: #667eea; }
+.quarter-amount-unit { font-size: 14px; font-weight: 600; color: rgba(102,126,234,0.8); }
+.quarter-pct { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 6px; }
+.quarter-divider {
+  width: 40px; height: 2px; margin: 12px auto; border-radius: 1px;
+}
+.q1 .quarter-divider { background: #fd79a8; }
+.q2 .quarter-divider { background: #00b894; }
+.q3 .quarter-divider { background: #fdcb6e; }
+.q4 .quarter-divider { background: #0984e3; }
+.team-breakdown { display: none; }
+.team-breakdown.active { display: block; }
+.team-section { margin-bottom: 24px; }
+.team-header {
+  display: flex; align-items: center; gap: 12px; padding: 14px 20px;
+  border-radius: 12px; margin-bottom: 8px; cursor: pointer; transition: background 0.2s;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+}
+.team-header:hover { background: rgba(255,255,255,0.08); }
+.team-name { font-weight: 700; font-size: 16px; color: #fff; flex: 1; }
+.team-amount { font-size: 16px; font-weight: 700; color: #667eea; }
+.team-pct-tag { font-size: 12px; padding: 4px 14px; border-radius: 12px; font-weight: 700; }
+.team-tag-haier { background: rgba(0,184,148,0.15); color: #00b894; }
+.team-tag-brand { background: rgba(102,126,234,0.15); color: #667eea; }
+.team-tag-new { background: rgba(253,121,168,0.15); color: #fd79a8; }
+.team-detail { display: block; padding: 0; }
+.team-detail.open { display: block; }
+.member-row {
+  display: block; padding: 12px 20px;
+  background: rgba(255,255,255,0.02); margin-bottom: 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.member-name { color: rgba(255,255,255,0.9); font-weight: 600; min-width: 140px; }
+.member-role { color: rgba(255,255,255,0.4); font-size: 11px; min-width: 100px; }
+.member-target { color: #667eea; font-weight: 700; min-width: 100px; }
+.edit-target-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px;
+  border-radius: 16px; background: rgba(102,126,234,0.15);
+  border: 1px solid rgba(102,126,234,0.3); color: #667eea;
+  font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+.edit-target-btn:hover { background: rgba(102,126,234,0.25); }
+.calc-form label {
+  display: block; font-size: 12px; color: rgba(255,255,255,0.6);
+  margin-bottom: 4px; margin-top: 12px;
+}
+.calc-form input {
+  width: 100%; padding: 10px 14px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 10px; color: #fff; font-size: 14px; outline: none; transition: border 0.2s;
+}
+.calc-form input:focus { border-color: #667eea; }
+
+@media (max-width: 600px) {
+  .top-bar { flex-wrap: wrap; gap: 8px; }
+  .top-bar h1 { font-size: 15px; }
+  .tab-btn { padding: 8px 16px; font-size: 12px; }
+  .card { padding: 18px; }
+  .org-children { gap: 12px; }
+  .biz-groups-body { flex-direction: column; }
+  .biz-group-tab { font-size: 12px; letter-spacing: 1px; padding: 8px 10px; }
+  .target-hero h2 { font-size: 20px; }
+  .hero-stats { gap: 10px; }
+  .hero-stat { min-width: 100px; padding: 10px 14px; }
+  .hero-stat .stat-value { font-size: 20px; }
+  .page-hero-inner { flex-direction: column; }
+  .page-hero-right { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- 顶部 -->
+<div class="top-bar">
+  <h1>品牌分销（驭浪号）— 综合管理平台</h1>
+  <span class="subtitle">运营管理 · 目标追踪</span>
+  <button class="edit-trigger-btn" onclick="enterEdit()">✏️ 编辑内容</button>
+</div>
+
+<!-- 概览模块 -->
+<div class="page-hero">
+  <div class="page-hero-inner">
+    <div class="page-hero-left">
+      <h2 class="editable" contenteditable="false">品牌分销运营管理平台</h2>
+      <div class="hero-sub editable" contenteditable="false">运营管理 · 目标追踪 · 2026年度</div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span class="stat-value stat-gmv" id="heroGmvStat">14.2<span style="font-size:14px;font-weight:600;"> 亿</span></span>
+          <span class="stat-label">年度 GMV 目标</span>
+        </div>
+        <div class="hero-stat">
+          <span class="stat-value stat-profit">1200<span style="font-size:14px;font-weight:600;"> 万</span></span>
+          <span class="stat-label">目标利润</span>
+        </div>
+        <div class="hero-stat">
+          <span class="stat-value stat-groups">3</span>
+          <span class="stat-label">业务分组</span>
+        </div>
+        <div class="hero-stat">
+          <span class="stat-value stat-people">8</span>
+          <span class="stat-label">核心岗位</span>
+        </div>
+      </div>
+    </div>
+    <div class="page-hero-right">
+      <div class="dept-intro-box">
+        <div class="dept-intro-title">部门简介</div>
+        <div class="dept-intro-line" contenteditable="true"></div>
+        <div class="dept-intro-line" contenteditable="true"></div>
+        <div class="dept-intro-line" contenteditable="true"></div>
+        <div class="dept-intro-line" contenteditable="true"></div>
+        <div class="dept-intro-line" contenteditable="true"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab 切换 -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('org')">🏢 组织架构图</button>
+  <button class="tab-btn" onclick="switchTab('target')">🎯 年度目标分解</button>
+</div>
+
+<!-- ====== TAB 1: 组织架构图 ====== -->
+<div id="tab-org" class="tab-panel active">
+  <div class="panel-content">
+    <div class="org-tip">👆 点击岗位名称查看详情</div>
+
+    <div class="org-tree">
+
+      <div class="org-node org-l1">
+        <div class="title">品牌分销（驭浪号）</div>
+        <div class="tagline">品牌分销战略与资源整合</div>
+      </div>
+      <div class="org-connector"></div>
+      <div class="org-connector"></div>
+
+      <div class="org-node org-l2">
+        <div class="node-header" onclick="orgToggle(this)">
+          <span class="org-arrow"></span>
+          <span class="title" style="font-size:18px;">部门负责人</span>
+          <div class="tagline">汇报对象：总裁办</div>
+          <div class="click-hint">点击展开详情 ▾</div>
+        </div>
+        <div class="org-detail">
+          <ul class="duties">
+            <li>制定驭浪号年度战略和利润目标，分解到各项目组</li>
+            <li>对接品牌方高层，获取最优合作资源</li>
+            <li>负责重大品牌合作谈判和头部达人关系维护</li>
+            <li>团队管理、人才培养和文化建设</li>
+            <li>监控整体利润、现金流和风险控制</li>
+          </ul>
+        </div>
+      </div>
+      <div class="org-connector"></div>
+
+      <div class="section-label">📦 核心业务项目组</div>
+
+      <div class="biz-groups-wrapper">
+        <!-- 组标签头部 -->
+        <div class="biz-groups-header">
+          <div class="biz-group-tab biz-group-tab-basic">🟢 基本业务组</div>
+          <div class="biz-group-tab biz-group-tab-expand">🟣 拓新业务组</div>
+          <div class="biz-group-tab biz-group-tab-future">🟡 未来展望业务组</div>
+          <div class="biz-group-tab biz-group-tab-hub">🔴 选品中控台</div>
+        </div>
+        <!-- 所有岗位并排 -->
+        <div class="biz-groups-body">
+
+          <!-- 基本业务组面板 -->
+          <div class="biz-group-panel biz-group-panel-basic">
+            <div class="org-children">
+              <div class="child-group">
+                <div class="org-connector"></div>
+                <div class="org-node org-l3">
+                  <div class="node-header" onclick="orgToggle(this)">
+                    <span class="org-arrow"></span><span class="title">海尔商务：陈乐</span>
+                    <div class="tagline">核心品牌 · 淘宝+私域双轮驱动</div>
+                    <div class="report-line">汇报 → 部门负责人</div>
+                    <div class="click-hint">点击展开详情 ▾</div>
+                  </div>
+                  <div class="org-detail">
+                    <span class="duty-section-label duty-basic-label">基本责任</span>
+                    <ul class="duties">
+                      <li>负责海尔天猫经营体淘宝直播，B站达人对接（李佳琦、迷瞪、垂类MCN）</li>
+                      <li>制定海尔品牌全年达人直播策略，设定目标，并分拆细化每个阶段的玩法和优化方案，执行项目落地以及推进</li>
+                      <li>维护与平台和达人的长期良好关系，争取最优资源</li>
+                      <li>负责海尔项目的货盘管理、销售目标和利润控制，对利润结果负责</li>
+                    </ul>
+                    <span class="duty-section-label duty-adjust-label">补充责任</span>
+                    <div class="adjust-module">
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 拓新业务组面板 -->
+          <div class="biz-group-panel biz-group-panel-expand">
+            <div class="org-children">
+              <div class="child-group">
+                <div class="org-connector"></div>
+                <div class="org-node org-l3">
+                  <div class="node-header" onclick="orgToggle(this)">
+                    <span class="org-arrow"></span><span class="title">美的商务：戴王雷</span>
+                    <div class="tagline">品牌商务专员</div>
+                    <div class="report-line">汇报 → 部门负责人</div>
+                    <div class="click-hint">点击展开详情 ▾</div>
+                  </div>
+                  <div class="org-detail">
+                    <span class="duty-section-label duty-basic-label">基本责任</span>
+                    <ul class="duties">
+                      <li>负责美的品牌的快手达人直播对接</li>
+                      <li>制定美的直播策略，达成销售目标</li>
+                      <li>维护与快手头部达人（辛选、蛋蛋等）的关系</li>
+                      <li>负责项目的货盘管理和利润控制，对利润结果负责</li>
+                    </ul>
+                    <span class="duty-section-label duty-adjust-label">补充责任</span>
+                    <div class="adjust-module">
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="child-group">
+                <div class="org-connector"></div>
+                <div class="org-node org-l3">
+                  <div class="node-header" onclick="orgToggle(this)">
+                    <span class="org-arrow"></span><span class="title">松下商务：段凌峰</span>
+                    <div class="tagline">品牌商务专员</div>
+                    <div class="report-line">汇报 → 部门负责人</div>
+                    <div class="click-hint">点击展开详情 ▾</div>
+                  </div>
+                  <div class="org-detail">
+                    <span class="duty-section-label duty-basic-label">基本责任</span>
+                    <ul class="duties">
+                      <li>负责松下品牌的快手，抖音，视频号达人对接</li>
+                      <li>制定全年的达人销售目标，并与T-1月，提供给品牌上播场次，销售目标，预算，并完成目标及结算。</li>
+                      <li>维护好合作密切渠道的客情关系，快速并完善品牌在达人渠道上的销售增长，稳定的推进</li>
+                      <li>负责项目的货盘管理和利润控制，对利润结果负责</li>
+                    </ul>
+                    <span class="duty-section-label duty-adjust-label">补充责任</span>
+                    <div class="adjust-module">
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="child-group">
+                <div class="org-connector"></div>
+                <div class="org-node org-l3">
+                  <div class="node-header" onclick="orgToggle(this)">
+                    <span class="org-arrow"></span><span class="title">童状元商务：段凌峰</span>
+                    <div class="tagline">新品牌商务专员</div>
+                    <div class="report-line">汇报 → 部门负责人</div>
+                    <div class="click-hint">点击展开详情 ▾</div>
+                  </div>
+                  <div class="org-detail">
+                    <span class="duty-section-label duty-basic-label">基本责任</span>
+                    <ul class="duties">
+                      <li>负责童状元学习桌品牌的全平台达人对接</li>
+                      <li>从零搭建童状元的达人合作体系</li>
+                      <li>制定新品牌的直播策略，达成销售目标</li>
+                      <li>负责项目的货盘管理和利润控制</li>
+                    </ul>
+                    <span class="duty-section-label duty-adjust-label">补充责任</span>
+                    <div class="adjust-module">
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="child-group">
+                <div class="org-connector"></div>
+                <div class="org-node org-l3">
+                  <div class="node-header" onclick="orgToggle(this)">
+                    <span class="org-arrow"></span><span class="title">洗地机商务：戴王雷</span>
+                    <div class="tagline">品牌商务专员</div>
+                    <div class="report-line">汇报 → 部门负责人</div>
+                    <div class="click-hint">点击展开详情 ▾</div>
+                  </div>
+                  <div class="org-detail">
+                    <span class="duty-section-label duty-basic-label">基本责任</span>
+                    <ul class="duties">
+                      <li>负责美的品牌的抖音达人直播对接</li>
+                      <li>制定直播策略，达成销售目标</li>
+                      <li>维护与达人的关系</li>
+                      <li>负责项目的货盘管理和利润控制，对利润结果负责</li>
+                    </ul>
+                    <span class="duty-section-label duty-adjust-label">补充责任</span>
+                    <div class="adjust-module">
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 未来展望业务组面板 -->
+          <div class="biz-group-panel biz-group-panel-future">
+            <div class="org-children">
+              <div class="child-group">
+                <div class="org-connector"></div>
+                <div class="org-node org-l3">
+                  <div class="node-header" onclick="orgToggle(this)">
+                    <span class="org-arrow"></span><span class="title">其他品牌拓新：待定</span>
+                    <div class="tagline">新品牌商务专员</div>
+                    <div class="report-line">汇报 → 部门负责人</div>
+                    <div class="click-hint">点击展开详情 ▾</div>
+                  </div>
+                  <div class="org-detail">
+                    <span class="duty-section-label duty-basic-label">基本责任</span>
+                    <ul class="duties">
+                      <li>负责新拓展品牌的全平台达人对接</li>
+                      <li>从零搭建新品牌的达人合作体系</li>
+                      <li>制定新品牌的直播策略，达成销售目标</li>
+                      <li>负责项目的货盘管理和利润控制</li>
+                    </ul>
+                    <span class="duty-section-label duty-adjust-label">补充责任</span>
+                    <div class="adjust-module">
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 选品中控台面板 -->
+          <div class="biz-group-panel biz-group-panel-hub">
+            <div class="org-children">
+              <div class="child-group">
+                <div class="org-connector"></div>
+                <div class="org-node org-hub">
+                  <div class="node-header" onclick="orgToggle(this)">
+                    <span class="org-arrow"></span><span class="title">选品中控台：朱新培</span>
+                    <div class="tagline" style="margin-top:4px;">选品统筹 · 货盘管理 · 数据驱动</div>
+                    <div class="report-line">汇报 → 部门负责人</div>
+                    <div class="click-hint">点击展开详情 ▾</div>
+                  </div>
+                  <div class="org-detail">
+                    <span class="duty-section-label duty-basic-label">基本责任</span>
+                    <ul class="duties">
+                      <li>统筹全平台选品工作，建立和维护选品数据库</li>
+                      <li>协调各品牌组的选品需求，优化整体货盘结构</li>
+                      <li>分析市场趋势与竞品数据，输出选品建议和采购方案</li>
+                      <li>制定选品流程标准，提升选品效率与质量</li>
+                      <li>跟踪爆品动态，快速响应市场需求变化</li>
+                    </ul>
+                    <span class="duty-section-label duty-adjust-label">补充责任</span>
+                    <div class="adjust-module">
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                      <div class="adjust-line" contenteditable="true"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="org-connector" style="height:18px;"></div>
+
+      <div class="section-label">🛠️ 职能支持团队</div>
+      <div class="org-children">
+
+        <!-- 部门BP -->
+        <div class="child-group">
+          <div class="org-connector"></div>
+          <div class="org-node org-support">
+            <div class="node-header" onclick="orgToggle(this)">
+              <span class="org-arrow"></span><span class="title">部门 BP：方诗雨</span>
+              <div class="report-line">汇报 → 部门负责人</div>
+              <div class="click-hint">点击展开详情 ▾</div>
+            </div>
+            <div class="org-detail">
+              <ul class="duties">
+                <li>负责所有品牌和达人的合同起草、签署和归档</li>
+                <li>负责所有项目的货盘整理、上传和实时更新</li>
+                <li>负责与财务对接，完成开票和回款工作</li>
+                <li>负责部门日常行政事务</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 数据/AI/技术专员 -->
+        <div class="child-group">
+          <div class="org-connector"></div>
+          <div class="org-node org-support">
+            <div class="node-header" onclick="orgToggle(this)">
+              <span class="org-arrow"></span><span class="title">数据 / AI / 技术专员：杨鸿</span>
+              <div class="report-line">汇报 → 部门负责人</div>
+              <div class="click-hint">点击展开详情 ▾</div>
+            </div>
+            <div class="org-detail">
+              <ul class="duties">
+                <li>负责部门所有业务数据的统计、分析</li>
+                <li>引入和应用 AI 工具，提升达人筛选和内容生产效率</li>
+                <li>搭建和维护私域技术平台（社群管理、小程序等）</li>
+                <li>为各项目组提供数据和技术支持</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="org-connector" style="height:18px;"></div>
+    </div>
+
+    <div class="org-legend">
+      <div class="org-legend-item"><div class="legend-dot" style="background:linear-gradient(135deg,#ff6b6b,#ee5a24)"></div>公司层</div>
+      <div class="org-legend-item"><div class="legend-dot" style="background:linear-gradient(135deg,#0abde3,#10ac84)"></div>部门管理层</div>
+      <div class="org-legend-item"><div class="legend-dot" style="background:#fff;border-left:4px solid #00b894"></div>基本业务组</div>
+      <div class="org-legend-item"><div class="legend-dot" style="background:#fff;border-left:4px solid #6c5ce7"></div>拓新业务组</div>
+      <div class="org-legend-item"><div class="legend-dot" style="background:#fff;border-left:4px solid #fdcb6e"></div>未来展望业务组</div>
+      <div class="org-legend-item"><div class="legend-dot" style="background:#fff5f2;border-left:4px solid #e17055"></div>选品中控台</div>
+      <div class="org-legend-item"><div class="legend-dot" style="background:#fffdf0;border-left:4px solid #fdcb6e"></div>职能支持</div>
+    </div>
+
+    <div class="note">
+      所有岗位均向 <strong>部门负责人</strong> 汇报
+    </div>
+  </div>
+</div>
+
+<!-- ====== TAB 2: 年度目标分解 ====== -->
+<div id="tab-target" class="tab-panel">
+  <div class="panel-content">
+
+    <!-- 概览模块（已移至页面顶部） -->
+
+    <div class="card">
+      <div class="card-title">🎯 2026 年度销售目标</div>
+      <p class="section-desc">各团队季度目标金额自下而上汇总，自动计算年度总目标</p>
+
+      <div class="target-overview">
+        <div><span class="target-total" id="targetTotalDisplay">14.2</span><span class="target-total-unit"> 亿</span></div>
+        <div class="target-subtitle">年度 GMV 总目标</div>
+        <div class="target-profit-row">
+          <span class="target-profit-label">🎯 目标利润</span>
+          <input type="number" class="target-profit-input" id="targetProfitInput" value="1200" step="10" onchange="saveTargetProfit()" oninput="saveTargetProfit()">
+          <span class="target-profit-unit">万</span>
+        </div>
+      </div>
+
+      <div style="text-align:center; margin-bottom:20px;">
+        <button class="edit-target-btn" onclick="toggleTargetEdit()">✏️ 编辑各团队季度目标</button>
+      </div>
+      <div id="targetEditPanel" style="display:none; margin-bottom:24px;">
+        <div style="max-width:1100px;margin:0 auto;">
+          <div style="padding:24px 28px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:14px;">
+            <div style="font-size:16px;font-weight:700;color:rgba(255,255,255,0.8);margin-bottom:16px;">📅 各团队季度目标金额（单位：亿元）</div>
+            <div id="targetEditBody"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="quarter-grid" id="quarterGrid"></div>
+      <div class="team-breakdown active" id="teamBreakdown"></div>
+    </div>
+
+    <div class="note">
+      数据依据：部门岗位分工表（Excel）· 具体数值需根据公司实际情况调整<br>
+      点击"编辑各团队季度目标"可为每个团队设定Q1-Q4具体金额，系统自动汇总年度总目标
+    </div>
+  </div>
+</div>
+
+<!-- 编辑工具栏 -->
+<div class="edit-toolbar" id="editToolbar">
+  <span class="label">✏️ 编辑模式</span>
+  <button class="edit-btn save" onclick="saveEdit()">💾 保存</button>
+  <button class="edit-btn export" onclick="exportHTML()">📥 导出HTML</button>
+  <button class="edit-btn cancel" onclick="exitEdit()">取消</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Tab 切换 =====
+let currentTab = 'org';
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+function showToast(msg, duration = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// ===== 组织架构图折叠 =====
+function orgToggle(header) {
+  const detail = header.nextElementSibling;
+  const arrow = header.querySelector('.org-arrow');
+  const hint = header.querySelector('.click-hint');
+  detail.classList.toggle('open');
+  if (arrow) arrow.classList.toggle('open');
+  if (hint) hint.classList.toggle('hidden');
+}
+
+// ===== 年度目标分解 =====
+let annualTarget = 14.2;
+let quarterAmounts = [0, 0, 0, 0];
+const teams = [
+  { id: 'haier', name: '海尔商务', group: 'basic', member: '海尔商务：陈乐', desc: '核心业务 · 头部达人/MCN对接', quarters: [0.5, 4.0, 1.5, 5.0], profit: 900, impl: '' },
+  { id: 'meide', name: '美的商务', group: 'expand', member: '美的商务：戴王雷', desc: '快手辛选/蛋蛋对接', quarters: [0.1, 0.3, 0.1, 0.3], profit: 80, impl: '' },
+  { id: 'songxia', name: '松下商务', group: 'expand', member: '松下商务：段凌峰', desc: '全平台覆盖', quarters: [0.1, 0.3, 0.1, 0.3], profit: 80, impl: '' },
+  { id: 'xidiji', name: '洗地机商务', group: 'expand', member: '洗地机商务：戴王雷', desc: '抖音达人直播', quarters: [0.1, 0.4, 0.1, 0.4], profit: 100, impl: '' },
+  { id: 'tongzhuangyuan', name: '童状元商务', group: 'expand', member: '童状元商务：段凌峰', desc: '达人体系搭建', quarters: [0.05, 0.2, 0.05, 0.3], profit: 40, impl: '' },
+  { id: 'meizhuang', name: '其他品牌拓新', group: 'future', member: '其他品牌拓新：待定', desc: '从零搭建达人体系', quarters: [0.5, 1.0, 0.5, 1.0], profit: 0, impl: '' },
+  { id: 'siyu', name: '私域运营', group: 'basic', member: '私域运营：待定', desc: '社群运营 · 公众号/视频号', quarters: [0, 0, 0, 0], profit: 0, impl: '' },
+];
+const groups = {
+  basic: { name: '🟢 基本业务组', color: '#00b894' },
+  expand: { name: '🟣 拓新业务组', color: '#6c5ce7' },
+  future: { name: '🟡 未来展望业务组', color: '#fdcb6e' }
+};
+const quarterNames = ['Q1 · 1-3月', 'Q2 · 4-6月', 'Q3 · 7-9月', 'Q4 · 10-12月'];
+const quarterColors = ['#fd79a8', '#00b894', '#fdcb6e', '#0984e3'];
+let currentQuarter = -1; // -1 = 全年, 0-3 = Q1-Q4
+
+function calcAll() {
+  let total = 0, qAmts = [0, 0, 0, 0];
+  teams.forEach(t => { t.quarters.forEach((q, i) => { qAmts[i] += q; total += q; }); });
+  annualTarget = total;
+  quarterAmounts = qAmts;
+}
+
+function renderQuarterGrid() {
+  const grid = document.getElementById('quarterGrid');
+  grid.innerHTML = '';
+  const total = annualTarget || 1;
+  quarterAmounts.forEach((amt, i) => {
+    const pct = total > 0 ? Math.round((amt / total) * 100) : 0;
+    const isSelected = currentQuarter === i;
+    const card = document.createElement('div');
+    card.className = `quarter-card q${i+1}`;
+    card.style.cssText = `cursor:pointer;transition:all 0.3s;${isSelected ? 'transform:scale(1.05);box-shadow:0 8px 32px rgba('+quarterColors[i].replace('#','').split('').map((c,i2)=>i2%2===0?c:'').join('')+',0.4);border:2px solid '+quarterColors[i]+';' : ''}`;
+    card.innerHTML = `
+      <div class="quarter-label">${quarterNames[i]}</div>
+      <div><span class="quarter-amount">${amt.toFixed(2)}</span> <span class="quarter-amount-unit">亿</span></div>
+      <div class="quarter-pct">占年度 ${pct}%</div>
+      <div class="quarter-divider"></div>
+      ${isSelected ? '<div style="position:absolute;bottom:8px;right:12px;font-size:10px;color:'+quarterColors[i]+';font-weight:700;">● 已选中</div>' : ''}`;
+    card.onclick = () => { currentQuarter = i; renderQuarterGrid(); renderTeamBreakdown(); };
+    grid.appendChild(card);
+  });
+  // Add "全年" button
+  const yearCard = document.createElement('div');
+  const isYear = currentQuarter === -1;
+  yearCard.className = 'quarter-card';
+  yearCard.style.cssText = `cursor:pointer;transition:all 0.3s;background:rgba(102,126,234,0.1);border:1px solid rgba(102,126,234,0.3);${isYear ? 'transform:scale(1.05);box-shadow:0 8px 32px rgba(102,126,234,0.3);border:2px solid #667eea;' : ''}`;
+  yearCard.innerHTML = `
+    <div class="quarter-label" style="color:#667eea;">全年</div>
+    <div><span class="quarter-amount">${annualTarget.toFixed(2)}</span> <span class="quarter-amount-unit">亿</span></div>
+    <div class="quarter-pct">100%</div>
+    <div class="quarter-divider"></div>
+    ${isYear ? '<div style="position:absolute;bottom:8px;right:12px;font-size:10px;color:#667eea;font-weight:700;">● 已选中</div>' : ''}`;
+  yearCard.onclick = () => { currentQuarter = -1; renderQuarterGrid(); renderTeamBreakdown(); };
+  grid.appendChild(yearCard);
+}
+
+function recalcTargets() {
+  teams.forEach((t, ti) => {
+    for (let qi = 0; qi < 4; qi++) {
+      const input = document.getElementById(`qinput_${ti}_${qi}`);
+      if (input) t.quarters[qi] = parseFloat(input.value) || 0;
+    }
+  });
+  calcAll();
+  const display = document.getElementById('targetTotalDisplay');
+  if (display) display.textContent = annualTarget.toFixed(2);
+  renderQuarterGrid();
+  renderTeamBreakdown();
+  updateRowTotals();
+  updateGrandTotal();
+  saveTeamData();
+}
+
+function updateRowTotals() {
+  teams.forEach((t, ti) => {
+    const el = document.getElementById(`rowtotal_${ti}`);
+    if (el) el.textContent = t.quarters.reduce((s, q) => s + q, 0).toFixed(2);
+  });
+}
+
+function updateGrandTotal() {
+  const el = document.getElementById('grandTotal');
+  if (el) el.textContent = annualTarget.toFixed(2);
+}
+
+function toggleTargetEdit() {
+  const panel = document.getElementById('targetEditPanel');
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  if (panel.style.display === 'block') renderEditPanel();
+}
+
+function renderEditPanel() {
+  const container = document.getElementById('targetEditBody');
+  if (!container) return;
+  container.innerHTML = '';
+  Object.entries(groups).forEach(([gkey, grp]) => {
+    const gTeams = teams.filter(t => t.group === gkey);
+    if (gTeams.length === 0) return;
+    const section = document.createElement('div');
+    section.style.cssText = 'margin-bottom:20px;';
+    let rows = '';
+    gTeams.forEach(t => {
+      const ti = teams.indexOf(t);
+      const yearTotal = t.quarters.reduce((s, q) => s + q, 0).toFixed(2);
+      rows += `<tr>
+        <td style="padding:10px 14px;font-size:15px;color:rgba(255,255,255,0.9);font-weight:700;white-space:nowrap;">${t.name}</td>
+        <td style="padding:10px 14px;font-size:13px;color:rgba(255,255,255,0.5);white-space:nowrap;">${t.desc}</td>
+        ${[0,1,2,3].map(qi => `<td style="padding:6px 8px;">
+          <input type="number" id="qinput_${ti}_${qi}" value="${t.quarters[qi]}" step="0.01" min="0"
+            style="width:80px;padding:8px 10px;text-align:center;background:rgba(255,255,255,0.08);border:1px solid ${grp.color}50;border-radius:8px;color:#fff;font-size:14px;font-weight:600;outline:none;"
+            onchange="recalcTargets()" oninput="recalcTargets()">
+        </td>`).join('')}
+        <td style="padding:10px 14px;font-size:15px;color:${grp.color};font-weight:800;text-align:right;white-space:nowrap;" id="rowtotal_${ti}">${yearTotal}亿</td>
+      </tr>`;
+    });
+    section.innerHTML = `
+      <div style="font-size:15px;font-weight:700;color:${grp.color};margin-bottom:8px;padding:8px 0;border-bottom:2px solid ${grp.color}40;">${grp.name}</div>
+      <table style="width:100%;border-collapse:collapse;">
+        <thead><tr>
+          <th style="padding:6px 14px;font-size:12px;color:rgba(255,255,255,0.5);text-align:left;font-weight:600;">团队</th>
+          <th style="padding:6px 14px;font-size:12px;color:rgba(255,255,255,0.5);text-align:left;font-weight:600;">职责</th>
+          <th style="padding:6px 8px;font-size:13px;font-weight:700;color:#fd79a8;text-align:center;">Q1</th>
+          <th style="padding:6px 8px;font-size:13px;font-weight:700;color:#00b894;text-align:center;">Q2</th>
+          <th style="padding:6px 8px;font-size:13px;font-weight:700;color:#fdcb6e;text-align:center;">Q3</th>
+          <th style="padding:6px 8px;font-size:13px;font-weight:700;color:#0984e3;text-align:center;">Q4</th>
+          <th style="padding:6px 14px;font-size:12px;color:rgba(255,255,255,0.5);text-align:right;font-weight:600;">年度合计</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    container.appendChild(section);
+  });
+  // Grand total row
+  const totalDiv = document.createElement('div');
+  totalDiv.style.cssText = 'text-align:center;padding:18px;margin-top:12px;background:rgba(102,126,234,0.08);border-radius:14px;border:1px solid rgba(102,126,234,0.25);';
+  totalDiv.innerHTML = `<span style="font-size:15px;color:rgba(255,255,255,0.7);">年度总目标</span><br><span style="font-size:32px;font-weight:800;color:#667eea;" id="grandTotal">${annualTarget.toFixed(2)}</span><span style="font-size:16px;color:rgba(255,255,255,0.6);font-weight:600;"> 亿元</span>`;
+  container.appendChild(totalDiv);
+}
+
+function renderTeamBreakdown() {
+  const container = document.getElementById('teamBreakdown');
+  const isYear = currentQuarter === -1;
+  const viewLabel = isYear ? '全年' : quarterNames[currentQuarter];
+  const viewTotal = isYear ? annualTarget : quarterAmounts[currentQuarter];
+
+  container.innerHTML = `<div style="margin-bottom:20px;padding:12px 20px;background:rgba(102,126,234,0.06);border-radius:12px;border:1px solid rgba(102,126,234,0.2);">
+    <span style="font-size:14px;color:rgba(255,255,255,0.7);">${viewLabel}目标</span>
+    <span style="font-size:28px;font-weight:800;color:#667eea;margin:0 8px;">${viewTotal.toFixed(2)}</span>
+    <span style="font-size:14px;color:rgba(255,255,255,0.6);">亿元</span>
+    ${isYear ? '<span style="margin-left:24px;font-size:13px;color:rgba(255,255,255,0.45);"><span style="color:#fd79a8;font-weight:600;">Q1 '+quarterAmounts[0].toFixed(2)+'亿</span> · <span style="color:#00b894;font-weight:600;">Q2 '+quarterAmounts[1].toFixed(2)+'亿</span> · <span style="color:#fdcb6e;font-weight:600;">Q3 '+quarterAmounts[2].toFixed(2)+'亿</span> · <span style="color:#0984e3;font-weight:600;">Q4 '+quarterAmounts[3].toFixed(2)+'亿</span></span>' : ''}
+  </div>`;
+
+  Object.entries(groups).forEach(([gkey, grp]) => {
+    const gTeams = teams.filter(t => t.group === gkey);
+    if (gTeams.length === 0) return;
+    const groupTarget = gTeams.reduce((sum, t) => {
+      return sum + (isYear ? t.quarters.reduce((s, q) => s + q, 0) : t.quarters[currentQuarter]);
+    }, 0);
+    const groupProfit = gTeams.reduce((sum, t) => sum + (t.profit || 0), 0);
+    const section = document.createElement('div');
+    section.className = 'team-section';
+    section.innerHTML = `<div class="team-header" onclick="this.nextElementSibling.classList.toggle('open')" style="padding:14px 20px;">
+      <div class="team-name" style="font-size:16px;">${grp.name}</div>
+      <div class="team-amount" style="font-size:16px;">${groupTarget.toFixed(2)} 亿${isYear ? '' : ''}</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-left:8px;">利润 ${groupProfit}万</div>
+      <div class="team-pct-tag" style="background:${grp.color}20;color:${grp.color};border:1px solid ${grp.color}40;font-size:13px;padding:4px 14px;">${viewTotal > 0 ? Math.round((groupTarget/viewTotal)*100) : 0}%</div>
+    </div><div class="team-detail">${gTeams.map(t => {
+      const ti = teams.indexOf(t);
+      const target = isYear ? t.quarters.reduce((s, q) => s + q, 0) : t.quarters[currentQuarter];
+      const qDisplay = isYear ? t.quarters : [t.quarters[currentQuarter]];
+      const qCells = qDisplay.map((q, qi) => {
+        const realQi = isYear ? qi : currentQuarter;
+        const qTotal = t.quarters.reduce((s, qq) => s + qq, 0);
+        const pct = qTotal > 0 ? Math.round((q/qTotal)*100) : 0;
+        return `<td style="padding:8px 12px;text-align:center;font-size:13px;color:${quarterColors[realQi]};font-weight:600;">
+          <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-bottom:2px;">${quarterNames[realQi].split(' ·')[0]}</div>
+          <div style="font-size:14px;font-weight:700;">${q.toFixed(2)}</div>
+          <div style="height:4px;border-radius:2px;background:rgba(255,255,255,0.08);margin-top:4px;">
+            <div style="height:100%;width:${Math.max(pct,2)}%;border-radius:2px;background:${quarterColors[realQi]};"></div>
+          </div>
+          <div style="font-size:10px;color:rgba(255,255,255,0.35);margin-top:2px;">${pct}%</div>
+        </td>`;
+      }).join('');
+      return `<div class="member-row" style="padding:12px 20px;border-bottom:1px solid rgba(255,255,255,0.05);">
+        <table style="width:100%;border-collapse:collapse;"><tr>
+          <td style="padding:8px 14px;white-space:nowrap;vertical-align:top;">
+            <div style="font-size:15px;font-weight:700;color:rgba(255,255,255,0.9);">${t.name}</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.4);margin-top:2px;">${t.desc}</div>
+            <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+              <span style="font-size:11px;color:#e17055;font-weight:600;">利润设定：</span>
+              <input type="number" id="profit_${ti}" value="${t.profit || 0}" step="10" min="0"
+                style="width:70px;padding:4px 8px;text-align:center;background:rgba(225,112,85,0.1);border:1px solid rgba(225,112,85,0.3);border-radius:6px;color:#e17055;font-size:12px;font-weight:600;outline:none;"
+                onchange="updateProfit(${ti})" oninput="updateProfit(${ti})">
+              <span style="font-size:10px;color:rgba(255,255,255,0.35);">万</span>
+            </div>
+            <div style="margin-top:6px;display:flex;gap:8px;align-items:flex-start;">
+              <span style="font-size:11px;color:#00b894;font-weight:600;white-space:nowrap;margin-top:4px;">实施设定：</span>
+              <textarea id="impl_${ti}" rows="2" placeholder="输入实施计划..."
+                style="flex:1;padding:4px 8px;background:rgba(0,184,148,0.08);border:1px solid rgba(0,184,148,0.25);border-radius:6px;color:rgba(255,255,255,0.7);font-size:11px;outline:none;resize:vertical;min-height:32px;"
+                onchange="updateImpl(${ti})" oninput="updateImpl(${ti})">${t.impl || ''}</textarea>
+            </div>
+          </td>
+          ${qCells}
+          <td style="padding:8px 14px;text-align:right;white-space:nowrap;vertical-align:top;">
+            <div style="font-size:17px;font-weight:800;color:${grp.color};">${target.toFixed(2)}亿</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:2px;">${viewTotal > 0 ? Math.round((target/viewTotal)*100) : 0}%</div>
+          </td>
+        </tr></table>
+      </div>`;
+    }).join('')}</div>`;
+    container.appendChild(section);
+  });
+}
+
+function updateProfit(ti) {
+  const input = document.getElementById(`profit_${ti}`);
+  if (input) teams[ti].profit = parseFloat(input.value) || 0;
+  saveTeamData();
+}
+function updateImpl(ti) {
+  const textarea = document.getElementById(`impl_${ti}`);
+  if (textarea) teams[ti].impl = textarea.value;
+  saveTeamData();
+}
+
+function saveTeamData() {
+  try {
+    localStorage.setItem('team-quarters', JSON.stringify(teams.map(t => ({ quarters: t.quarters, profit: t.profit, impl: t.impl }))));
+  } catch(e) {}
+}
+
+function loadTeamData() {
+  try {
+    const saved = localStorage.getItem('team-quarters');
+    if (saved) {
+      const data = JSON.parse(saved);
+      data.forEach((item, i) => {
+        if (teams[i]) {
+          if (Array.isArray(item)) { teams[i].quarters = item; }
+          else { teams[i].quarters = item.quarters || [0,0,0,0]; teams[i].profit = item.profit || 0; teams[i].impl = item.impl || ''; }
+        }
+      });
+    }
+  } catch(e) {}
+}
+
+function initTargetModule() {
+  const savedProfit = localStorage.getItem('target-profit');
+  if (savedProfit) document.getElementById('targetProfitInput').value = savedProfit;
+  loadTeamData();
+  calcAll();
+  const display = document.getElementById('targetTotalDisplay');
+  if (display) display.textContent = annualTarget.toFixed(2);
+  const heroGmv = document.getElementById('heroGmvStat');
+  if (heroGmv) heroGmv.innerHTML = annualTarget.toFixed(2) + '<span style="font-size:14px;font-weight:600;"> 亿</span>';
+  renderQuarterGrid(); renderTeamBreakdown();
+}
+function saveTargetProfit() { localStorage.setItem('target-profit', document.getElementById('targetProfitInput').value); }
+
+// ===== 编辑模式 =====
+let editModeActive = false;
+let originalContent = '';
+
+function markEditable() {
+  const targets = document.querySelectorAll(
+    '.card-title, .section-desc, .note, .top-bar h1, .top-bar .subtitle, .org-tip, ' +
+    '.org-node .title, .org-node .tagline, .org-node .report-line, ' +
+    '.duties li, .section-label, .biz-group-tab, .duty-section-label, .adjust-line, .org-legend-item, ' +
+    '.page-hero h2, .page-hero .hero-sub, .dept-intro-line'
+  );
+  targets.forEach(el => { el.classList.add('editable'); el.contentEditable = 'true'; el.spellcheck = false; });
+}
+function unmarkEditable() {
+  document.querySelectorAll('.editable').forEach(el => { el.classList.remove('editable'); el.contentEditable = 'false'; });
+}
+function enterEdit() {
+  editModeActive = true;
+  originalContent = document.body.innerHTML;
+  document.body.classList.add('editing');
+  document.getElementById('editToolbar').classList.add('active');
+  markEditable();
+  showToast('已进入编辑模式，点击文字即可修改');
+}
+function exitEdit() {
+  editModeActive = false;
+  document.body.classList.remove('editing');
+  document.getElementById('editToolbar').classList.remove('active');
+  unmarkEditable();
+  document.body.innerHTML = originalContent;
+  initAll();
+  showToast('已取消编辑');
+}
+function saveEdit() {
+  unmarkEditable();
+  document.body.classList.remove('editing');
+  document.getElementById('editToolbar').classList.remove('active');
+  editModeActive = false;
+  const html = document.documentElement.outerHTML;
+  try { localStorage.setItem('combined-edit', html); showToast('✅ 已保存到本地浏览器'); }
+  catch(e) { showToast('❌ 保存失败：' + e.message); }
+}
+function exportHTML() {
+  unmarkEditable();
+  const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = '综合管理平台.html'; a.click();
+  URL.revokeObjectURL(url);
+  document.body.classList.remove('editing');
+  document.getElementById('editToolbar').classList.remove('active');
+  editModeActive = false;
+  showToast('✅ HTML文件已导出');
+}
+
+// ===== 初始化 =====
+function initAll() {
+  initTargetModule();
+  reattachOrgToggles();
+}
+function reattachOrgToggles() {
+  document.querySelectorAll('.node-header').forEach(h => { h.onclick = function() { orgToggle(this); }; });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('combined-edit');
+  if (saved) {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(saved, 'text/html');
+      const savedBody = doc.querySelector('body');
+      if (savedBody) { document.body.innerHTML = savedBody.innerHTML; showToast('📂 已加载上次编辑的内容'); }
+    } catch(e) {}
+  }
+  initAll();
+});
+</script>
+</body>
+</html>
